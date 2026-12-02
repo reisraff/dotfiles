@@ -137,3 +137,4 @@ source /opt/alacritty/extra/completions/alacritty.bash
 export CLOUDSDK_PYTHON=/usr/bin/python3
 
 alias kubectl-usage='kubectl get nodes | grep -v NAME | awk '\''{print $1}'\'' | xargs -I {} sh -c '\''echo   {} ; kubectl describe node {} | grep Allocated -A 5 | grep -ve Event -ve Allocated -ve percent -ve -- ; echo '\'''
+alias unlock-gpg='gpgconf --kill gpg-agent && echo test | gpg --clearsign > /dev/null'
