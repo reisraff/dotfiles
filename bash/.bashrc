@@ -181,6 +181,22 @@ alias kubectl-usage='kubectl get nodes | grep -v NAME | awk '\''{print $1}'\'' |
 alias unlock-gpg='gpgconf --kill gpg-agent && echo test | gpg --clearsign > /dev/null'
 alias claude-me='CLAUDE_CONFIG_DIR=$HOME/.claude-personal claude'
 
+# Is the git signing key's passphrase cached in gpg-agent? Never prompts.
+# Prints unlocked (exit 0) or locked (exit 1).
+gpg-status() {
+    local key grip
+    key=$(git config user.signingkey)
+    grip=$(gpg --list-secret-keys --with-colons --with-keygrip ${key:+"$key"} 2>/dev/null |
+        awk -F: '$1=="sec"||$1=="ssb" {sign=($12 ~ /s/)} $1=="grp"&&sign {print $10; exit}')
+    if [ -n "$grip" ] && gpg-connect-agent "keyinfo $grip" /bye 2>/dev/null |
+        awk '$2=="KEYINFO" && $7=="1" {ok=1} END {exit !ok}'; then
+        echo unlocked
+    else
+        echo locked
+        return 1
+    fi
+}
+
 # --- Platform-specific ------------------------------------------------------
 if [ -n "$IS_WSL" ]; then
     # Windows-side Sublime Text (native Linux uses the `subl` binary on PATH).
@@ -222,6 +238,7 @@ welcome() {
     fi
     tip claude-me "Claude Code with the personal config"
     tip unlock-gpg "restart gpg-agent and prompt for the passphrase"
+    tip gpg-status "is the signing key unlocked in gpg-agent?"
     tip kubectl-usage "allocated resources per k8s node"
     printf '%s(hide this: touch ~/.hushlogin)%s\n' "$d" "$r"
     unset -f tip
